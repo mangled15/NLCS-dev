@@ -126,7 +126,7 @@ async def fetch(interaction: discord.Interaction):
             print(f"error adding {id}")
             
         print(f"Fetched for id {id}, {username}")
-        #loop ends
+        # --- loop ends!!! ---
         
     NLCS_data['Players'] = sorted(
         NLCS_data['Players'],

@@ -40,14 +40,6 @@ async def fetch(interaction: discord.Interaction):
 
     await interaction.response.defer(ephemeral=True) # chatgpt
 
-    categorys = {
-        1: "Vibro",
-        2: "Tech",
-        3: "Streams",
-        5: "Jumps", # <3
-        10: "Miscellaneous"
-    }
-
     vibro = 0
     tech = 0
     streams = 0
@@ -62,6 +54,7 @@ async def fetch(interaction: discord.Interaction):
     NLCS_data: dict[str, Any] = {
         "Players": []
     } # chatgpt
+
     for id in users['users']:
         context_id = 1
         
@@ -125,7 +118,7 @@ async def fetch(interaction: discord.Interaction):
         except:
             print(f"error adding {id}")
             
-        print(f"Fetched for id {id}, {username}")
+        print(f"Fetched for id {id}: {username} | {datetime.now().strftime("%d %B %Y | %H:%M:%S")}")
         # --- loop ends!!! ---
         
     NLCS_data['Players'] = sorted(
@@ -140,9 +133,9 @@ async def fetch(interaction: discord.Interaction):
     bot_message = ""
     for id in users['users']:
         bot_message += (
-            f"{id} "
+            f"- {id}\n"
         )
-    await interaction.followup.send(f"Successfully fetched for ids: {bot_message}", ephemeral=True)
+    await interaction.followup.send(f"Successfully fetched for ids:\n{bot_message}", ephemeral=True)
     
 
 @bot.tree.command(name="register", description="Register your id to be added to the data")

@@ -1,4 +1,5 @@
 from typing import Any
+from colorama import Fore, Back, Style, init
 
 import discord
 from discord import app_commands
@@ -11,6 +12,8 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv()
+
+init(autoreset=True)
 
 class MyBot(discord.Client):
     def __init__(self):
@@ -40,6 +43,9 @@ async def fetch(interaction: discord.Interaction):
 
     await interaction.response.defer(ephemeral=True) # chatgpt
 
+    succesfully_fetched_ids = []
+    unsuccesfull_fetched_ids = []
+
     vibro = 0
     tech = 0
     streams = 0
@@ -55,7 +61,7 @@ async def fetch(interaction: discord.Interaction):
         "Players": []
     } # chatgpt
 
-    for id in users['users']:
+    for x, id in enumerate(users['users'], 0):
         context_id = 1
         
         player_link = f"{base_url}players/{id}"
@@ -92,16 +98,17 @@ async def fetch(interaction: discord.Interaction):
                             jumps = c['points']
                         if c['categoryId'] == 10:
                             miscellaneous = c['points']
-                except:
-                    print(f"[ERROR] getting categoryId({i}) for id: {id}. api-link: {cpp_link}")
+                except (KeyError):
+                    print(Fore.RED + "[ERROR] " + Fore.RESET + "Getting categoryId({i}) for id: {id}. api-link: {cpp_link}")
         else:
-            print(f"unable to fetch for id: {id}")
+            print(Fore.RED + "[ERROR] " + Fore.RESET + f"Unable to fetch for id: {id}")
+            unsuccesfull_fetched_ids.append(id)
             if ranked_data['data'] == []:
-                print("reason: ranked_data == []")
+                print(Fore.RED + "[ERROR] " + Fore.RESET + "Reason: ranked_data == []")
             if player_data == {}:
-                print("reason: player_data == {}")
+                print(Fore.RED + "[ERROR] " + Fore.RESET + "Reason: player_data == {}")
             if cpp_data == {}:
-                print("reason: cpp_data == {}")
+                print(Fore.RED + "[ERROR] " + Fore.RESET + "Reason: cpp_data == {}")
             continue
         try:
             NLCS_data['Players'].append({
@@ -116,9 +123,15 @@ async def fetch(interaction: discord.Interaction):
                 "miscellaneous": miscellaneous
             })
         except:
-            print(f"error adding {id}")
-            
-        print(f"Fetched for id {id}: {username} | {datetime.now().strftime("%d %B %Y | %H:%M:%S")}")
+            print(Fore.RED + "[ERROR] " + Fore.RESET + f"Error adding {id}")
+        else:
+            succesfully_fetched_ids.append(id)
+            print(Fore.GREEN + "[SUCCESS] " + Fore.RESET + f"Fetched for id {id}: {username} | {datetime.now().strftime("%d %B %Y | %H:%M:%S")}")
+        finally:
+            try:
+                print(f"[INFO] Fetching next id: {users['users'][x + 1]}")
+            except:
+                print("[INFO] All id's were fetched")
         # --- loop ends!!! ---
         
     NLCS_data['Players'] = sorted(
@@ -131,16 +144,25 @@ async def fetch(interaction: discord.Interaction):
         json.dump(NLCS_data, f, indent=4)
 
     bot_message = ""
-    for id in users['users']:
+    for id in succesfully_fetched_ids:
         bot_message += (
             f"- {id}\n"
         )
-    await interaction.followup.send(f"Successfully fetched for ids:\n{bot_message}", ephemeral=True)
+
+    unsuccesfull_message = ""
+    if unsuccesfull_fetched_ids != []:
+        for id in unsuccesfull_fetched_ids:
+            unsuccesfull_message += (
+                f"- {id}\n"
+            )
+    await interaction.followup.send(f"Successfully fetched for ids:\n{bot_message}\nUnsuccessfully fetched id's:\n{unsuccesfull_message}", ephemeral=True)
     
 
 @bot.tree.command(name="register", description="Register your id to be added to the data")
 @app_commands.describe(id="Enter your guildsaber ID, you can find it on dev.guildsaber.com")
 async def register(interaction: discord.Interaction, id: int):
+    await interaction.response.defer(ephemeral=True)
+
     mangled = await bot.fetch_user(897849927986712637)
 
     await mangled.send(
@@ -149,7 +171,7 @@ async def register(interaction: discord.Interaction, id: int):
         f"Id: **{id}**"
     )
 
-    await interaction.response.send_message(
+    await interaction.followup.send(
         "Your request has been sent for verification",
         ephemeral=True
     )

@@ -2,7 +2,7 @@ from typing import Any
 from colorama import Fore, Back, Style, init
 
 import discord
-from discord import app_commands
+from discord import app_commands, Color
 
 import json
 import requests
@@ -188,14 +188,14 @@ async def cpp(interaction: discord.Interaction):
         lvl = p['lvl']
         
         desc += (
-            f"**{i}. {name}**"
-            f"{points} CPP | Lv.{lvl}\n\n"
+            f"`{i}. {name}` | {points} CPP | Lv.{lvl}\n"
         )
         
     embed=discord.Embed(
         title="CPP leaderboard",
         description=desc
     )
+    embed.color = Color.blue()
     
     await interaction.response.send_message(embed=embed)
 
